@@ -1,22 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DualCitizenshipRights - Advocacy Platform
+
+A comprehensive web platform advocating for dual citizenship rights for the Indian diaspora. Built with Next.js 15, Prisma, and modern web technologies.
+
+## Features
+
+- 🏛️ **Advocacy Focus**: Dedicated platform for dual citizenship rights awareness
+- 👥 **Community Forums**: Discussion spaces for members to share experiences  
+- 📰 **News System**: Admin-managed news articles with member engagement (likes/comments)
+- 📧 **Contact System**: Direct communication with administrators
+- 🔐 **Secure Authentication**: Complete user management with password reset
+- 💰 **Donation System**: Support the advocacy cause
+- 📱 **Responsive Design**: Works on all devices with Indian flag color theming
+
+## Tech Stack
+
+- **Framework**: Next.js 15.5.3 with App Router
+- **Database**: MySQL with Prisma ORM
+- **Authentication**: NextAuth.js
+- **Email**: SendGrid integration
+- **Styling**: Modern CSS with responsive design
+- **Deployment**: Vercel-ready with PlanetScale database support
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
 
+- Node.js 18.18.0 or higher
+- MySQL database
+- SendGrid account for email functionality
+
+### Installation
+
+1. Clone the repository:
+```bash
+git clone https://github.com/StanPalantinis/dualcitizenship-platform.git
+cd dualcitizenship-platform
+```
+
+2. Install dependencies:
+```bash
+npm install
+```
+
+3. Set up environment variables:
+```bash
+cp .env.example .env.local
+```
+
+4. Configure your `.env.local` file with:
+   - Database connection string
+   - NextAuth secret and URL
+   - SendGrid API key and from email
+
+5. Set up the database:
+```bash
+npx prisma db push
+```
+
+6. Start the development server:
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 

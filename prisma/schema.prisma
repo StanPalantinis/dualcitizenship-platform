@@ -1,0 +1,228 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  username  String   @unique
+  password  String
+  verified  Boolean  @default(false)
+  role      UserRole @default(MEMBER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Email verification
+  emailVerificationToken String?
+  emailVerificationExpires DateTime?
+  
+  // Password reset
+  passwordResetToken String?
+  passwordResetExpires DateTime?
+
+  // Relations
+  donations Donation[]
+  topics    Topic[]
+  posts     Post[]
+  votes     Vote[]
+  newsArticleLikes NewsArticleLike[]
+  newsComments NewsComment[]
+  newsArticles NewsArticle[]
+
+  @@map("users")
+}
+
+model Donation {
+  id       String  @id @default(uuid())
+  amount   Int     // Amount in cents
+  currency String  @default("usd")
+  status   DonationStatus
+  
+  // Stripe details
+  stripePaymentIntentId String? @unique
+  stripeSessionId       String? @unique
+  stripeCustomerId      String?
+  
+  // User relation (optional for anonymous donations)
+  userId   String?
+  user     User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Email for anonymous donations
+  email     String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("donations")
+}
+
+model Topic {
+  id          String     @id @default(uuid())
+  title       String
+  description String?    @db.Text
+  category    String     @default("General")
+  isOpen      Boolean    @default(true) // true = open forum, false = members only
+  isPinned    Boolean    @default(false)
+  isLocked    Boolean    @default(false)
+  
+  // Author
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  posts Post[]
+
+  @@map("topics")
+}
+
+model Post {
+  id       String  @id @default(uuid())
+  content  String  @db.Text
+  isEdited Boolean @default(false)
+  
+  // Thread support
+  parentId String?
+  parent   Post?   @relation("PostReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies  Post[]  @relation("PostReplies")
+  
+  // Topic relation
+  topicId String
+  topic   Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  
+  // Author
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  votes Vote[]
+
+  @@map("posts")
+}
+
+model Vote {
+  id     String   @id @default(uuid())
+  type   VoteType // UPVOTE or DOWNVOTE
+  
+  // Relations
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  
+  // Ensure one vote per user per post
+  @@unique([postId, userId])
+  @@map("votes")
+}
+
+enum UserRole {
+  MEMBER
+  MODERATOR
+  ADMIN
+}
+
+enum DonationStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum VoteType {
+  UPVOTE
+  DOWNVOTE
+}
+
+model NewsArticle {
+  id          String   @id @default(uuid())
+  title       String
+  content     String   @db.Text
+  excerpt     String?  @db.Text
+  imageUrl    String?
+  source      String?  // Source of the news (if external)
+  sourceUrl   String?  // Original URL if sourced from web
+  isPublished Boolean  @default(true)
+  
+  // Author (admin)
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  likes    NewsArticleLike[]
+  comments NewsComment[]
+
+  @@map("news_articles")
+}
+
+model NewsArticleLike {
+  id        String   @id @default(uuid())
+  isLike    Boolean  // true = like, false = dislike
+  
+  // Relations
+  articleId String
+  article   NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  
+  // Ensure one like/dislike per user per article
+  @@unique([articleId, userId])
+  @@map("news_article_likes")
+}
+
+model NewsComment {
+  id      String  @id @default(uuid())
+  content String  @db.Text
+  
+  // Relations
+  articleId String
+  article   NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("news_comments")
+}
+
+model ContactSubmission {
+  id      String @id @default(uuid())
+  name    String
+  email   String
+  subject String
+  message String @db.Text
+  status  ContactStatus @default(UNREAD)
+  
+  createdAt DateTime @default(now())
+  
+  @@map("contact_submissions")
+}
+
+enum ContactStatus {
+  UNREAD
+  READ
+  RESPONDED
+}
